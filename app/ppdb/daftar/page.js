@@ -1,126 +1,104 @@
 'use client'
 
-import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, Upload, FileText } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import PageHeader from '@/components/layout/PageHeader'
 import Stepper from '@/components/ui/Stepper'
 import Button from '@/components/ui/Button'
+import Ikon from '@/components/ui/Ikon'
 import { useFormStore } from '@/store/useFormStore'
 import { useToastStore } from '@/store/useToastStore'
+import { daftarPpdb } from '@/lib/kirim'
+import { formatDate } from '@/lib/utils'
 
-function Field({ label, name, value, onChange, type = 'text', required }) {
+const PRIBADI = [
+  { label: 'Nama Lengkap', name: 'nama', isi: 'name' },
+  { label: 'NISN', name: 'nisn', mode: 'numeric', pattern: '[0-9]{10}', bantu: '10 angka' },
+  { label: 'Tempat Lahir', name: 'tempatLahir' },
+  { label: 'Tanggal Lahir', name: 'tanggalLahir', type: 'date' },
+  { label: 'Jenis Kelamin', name: 'jenisKelamin', pilihan: ['Laki-laki', 'Perempuan'] },
+  { label: 'No. HP', name: 'noHp', type: 'tel', isi: 'tel' },
+  { label: 'Alamat', name: 'alamat', lebar: true, isi: 'street-address' },
+  { label: 'Email', name: 'email', type: 'email', lebar: true, isi: 'email' },
+]
+const ORTU = [
+  { label: 'Nama Ayah', name: 'namaAyah' },
+  { label: 'Pekerjaan Ayah', name: 'pekerjaanAyah' },
+  { label: 'Nama Ibu', name: 'namaIbu' },
+  { label: 'Pekerjaan Ibu', name: 'pekerjaanIbu' },
+  { label: 'Alamat Orang Tua', name: 'alamatOrtu', lebar: true },
+  { label: 'No. HP Orang Tua', name: 'noHpOrtu', type: 'tel', lebar: true },
+]
+const DOKUMEN = [
+  { label: 'Foto 3x4', name: 'foto' },
+  { label: 'Ijazah / Rapot', name: 'ijazah' },
+  { label: 'Akta Kelahiran', name: 'akta' },
+  { label: 'Kartu Keluarga', name: 'kartuKeluarga' },
+]
+const JUDUL = ['Data Pribadi', 'Data Orang Tua', 'Upload Dokumen', 'Periksa dan Kirim']
+
+function Kolom({ f, nilai, ubah }) {
+  const sifat = { id: f.name, name: f.name, value: nilai, required: true, onChange: (e) => ubah(f.name, e.target.value) }
   return (
-    <div>
-      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-        {label} {required && <span className="text-red-500">*</span>}
-      </label>
-      <input
-        type={type}
-        value={value}
-        onChange={(e) => onChange(name, e.target.value)}
-        className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none focus:border-primary-500 transition-colors"
-        required={required}
-      />
+    <div className={f.lebar ? 'kolom kolom--lebar' : 'kolom'}>
+      <label htmlFor={f.name}>{f.label}{f.bantu && <small> {f.bantu}</small>}</label>
+      {f.pilihan ? (
+        <select {...sifat}><option value="">Pilih</option>{f.pilihan.map((p) => <option key={p}>{p}</option>)}</select>
+      ) : (
+        <input {...sifat} type={f.type || 'text'} inputMode={f.mode} pattern={f.pattern} title={f.bantu} autoComplete={f.isi || 'off'} />
+      )}
     </div>
   )
 }
 
 export default function DaftarPPDBPage() {
-  const { step, setStep, dataPribadi, dataOrangTua, updateField, resetForm } = useFormStore()
+  const { step, setStep, dataPribadi, dataOrangTua, dokumen, updateField, resetForm } = useFormStore()
   const addToast = useToastStore((s) => s.addToast)
-  const [submitted, setSubmitted] = useState(false)
-  const [noReg, setNoReg] = useState('')
+  const [hasil, setHasil] = useState(null)
+  const [kirim, setKirim] = useState(false)
+  const atas = useRef(null)
+  const pertama = useRef(true)
 
-  const steps = [
-    {
-      title: 'Data Pribadi',
-      fields: [
-        { label: 'Nama Lengkap', name: 'nama', required: true },
-        { label: 'NISN', name: 'nisn', required: true },
-        { label: 'Tempat Lahir', name: 'tempatLahir', required: true },
-        { label: 'Tanggal Lahir', name: 'tanggalLahir', type: 'date', required: true },
-        { label: 'Jenis Kelamin', name: 'jenisKelamin', type: 'text', required: true },
-        { label: 'Alamat', name: 'alamat', type: 'text', required: true },
-        { label: 'No. HP', name: 'noHp', type: 'tel', required: true },
-        { label: 'Email', name: 'email', type: 'email', required: true },
-      ],
-    },
-    {
-      title: 'Data Orang Tua',
-      fields: [
-        { label: 'Nama Ayah', name: 'namaAyah', required: true },
-        { label: 'Pekerjaan Ayah', name: 'pekerjaanAyah', required: true },
-        { label: 'Nama Ibu', name: 'namaIbu', required: true },
-        { label: 'Pekerjaan Ibu', name: 'pekerjaanIbu', required: true },
-        { label: 'Alamat Orang Tua', name: 'alamatOrtu', required: true },
-        { label: 'No. HP Orang Tua', name: 'noHpOrtu', type: 'tel', required: true },
-      ],
-    },
-    {
-      title: 'Upload Dokumen',
-      fields: [],
-    },
-    {
-      title: 'Review & Submit',
-      fields: [],
-    },
-  ]
+  useEffect(() => {
+    if (pertama.current) { pertama.current = false; return }
+    atas.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [step, hasil])
 
-  const currentData = step === 1 ? dataPribadi : dataOrangTua
-  const totalSteps = steps.length
+  function pilihBerkas(name, file) {
+    if (!file) return
+    if (!/^(application\/pdf|image\/(jpeg|png))$/.test(file.type)) return addToast('Berkas harus PDF, JPG, atau PNG', 'error')
+    if (file.size > 2 * 1024 * 1024) return addToast(`${file.name} lebih dari 2MB. Kecilkan dulu ukurannya.`, 'error')
+    updateField('dokumen', name, file.name)
+  }
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (step < totalSteps) {
-      setStep(step + 1)
-      return
-    }
-
+    if (step < 4) return setStep(step + 1)
+    setKirim(true)
     try {
-      const payload = { ...dataPribadi, ...dataOrangTua }
-      const res = await fetch('/api/ppdb', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
-
-      if (!res.ok) {
-        const err = await res.json()
-        throw new Error(err.error || 'Gagal mengirim')
-      }
-
-      const json = await res.json()
-      setNoReg(json.data.noRegistrasi)
-      setSubmitted(true)
+      const { data, lokal } = await daftarPpdb({ ...dataPribadi, ...dataOrangTua })
+      setHasil({ no: data.noRegistrasi, nama: dataPribadi.nama, lokal })
       addToast('Pendaftaran berhasil dikirim!', 'success')
     } catch (error) {
       addToast(error.message, 'error')
+    } finally {
+      setKirim(false)
     }
   }
 
-  if (submitted) {
+  if (hasil) {
     return (
       <>
-        <PageHeader
-          title="Pendaftaran Berhasil!"
-          description="Terima kasih telah mendaftar di SMA Nusantara Mandiri"
-          breadcrumb={[{ label: 'PPDB', href: '/ppdb' }, { label: 'Pendaftaran' }]}
-        />
-        <section className="py-20">
-          <div className="max-w-lg mx-auto px-4 text-center">
-            <div className="w-20 h-20 rounded-full bg-secondary-50 dark:bg-green-900/20 flex items-center justify-center mx-auto mb-6">
-              <Check size={40} className="text-secondary-500" />
-            </div>
-            <h2 className="font-display text-2xl font-bold text-gray-900 dark:text-white mb-2">Pendaftaran Sukses!</h2>
-            <p className="text-gray-500 dark:text-gray-400 mb-6">Data Anda telah berhasil dikirim.</p>
-            <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-6 mb-6">
-              <p className="text-sm text-gray-500 mb-1">Nomor Registrasi Anda:</p>
-              <p className="font-display text-2xl font-bold text-primary-600">{noReg}</p>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Button onClick={() => window.print()}>Cetak Bukti</Button>
-              <Button variant="secondary" href="/ppdb/cek-status">Cek Status</Button>
-              <Button variant="ghost" onClick={() => { resetForm(); setSubmitted(false) }}>Daftar Lagi</Button>
+        <PageHeader kecil title="Pendaftaran berhasil" description="Terima kasih telah mendaftar di SMA Nusantara Mandiri" breadcrumb={[{ label: 'PPDB', href: '/ppdb' }, { label: 'Pendaftaran' }]} gambar={['/gambar/sma.webp']} />
+        <section className="lapis" ref={atas}>
+          <div className="sempit bukti">
+            <p>Nomor registrasi {hasil.nama}</p>
+            <strong className="bukti-nomor">{hasil.no}</strong>
+            <p>Simpan nomor ini untuk mengecek status pendaftaran.</p>
+            {hasil.lokal && <p className="catatan">Ini website contoh. Datanya hanya tersimpan di perangkat ini, belum terkirim ke sekolah.</p>}
+            <div className="bukti-tombol no-print">
+              <Button onClick={() => window.print()}><Ikon nama="cetak" ukuran={18} /> Cetak Bukti</Button>
+              <Button variant="garis" href="/ppdb/cek-status">Cek Status</Button>
+              <Button variant="polos" onClick={() => { resetForm(); setHasil(null) }}>Daftar Lagi</Button>
             </div>
           </div>
         </section>
@@ -128,89 +106,58 @@ export default function DaftarPPDBPage() {
     )
   }
 
+  const bagian = step === 1 ? 'dataPribadi' : 'dataOrangTua'
+  const nilai = step === 1 ? dataPribadi : dataOrangTua
+
   return (
     <>
-      <PageHeader
-        title="Form Pendaftaran Online"
-        description="Isi data dengan lengkap dan benar"
-        breadcrumb={[{ label: 'PPDB', href: '/ppdb' }, { label: 'Pendaftaran' }]}
-      />
-      <section className="py-16">
-        <div className="max-w-2xl mx-auto px-4">
+      <PageHeader kecil title="Form pendaftaran online" description="Isi data dengan lengkap dan benar" breadcrumb={[{ label: 'PPDB', href: '/ppdb' }, { label: 'Pendaftaran' }]} gambar={['/gambar/smp.webp']} />
+      <section className="lapis" ref={atas}>
+        <div className="sempit">
           <Stepper currentStep={step} />
-          <form onSubmit={handleSubmit} className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-6 sm:p-8">
-            <h3 className="font-display text-xl font-bold text-gray-900 dark:text-white mb-6">{steps[step - 1].title}</h3>
+          <form onSubmit={handleSubmit} className="lembar">
+            <h2>{JUDUL[step - 1]}</h2>
 
             {step < 3 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {steps[step - 1].fields.map((f) => (
-                  <div key={f.name} className={f.name === 'alamat' || f.name === 'alamatOrtu' ? 'sm:col-span-2' : ''}>
-                    <Field
-                      label={f.label}
-                      name={f.name}
-                      type={f.type || 'text'}
-                      value={currentData[f.name] || ''}
-                      onChange={(name, value) => {
-                        const section = step === 1 ? 'dataPribadi' : 'dataOrangTua'
-                        updateField(section, name, value)
-                      }}
-                      required={f.required}
-                    />
-                  </div>
+              <div className="kolom-kisi">
+                {(step === 1 ? PRIBADI : ORTU).map((f) => (
+                  <Kolom key={f.name} f={f} nilai={nilai[f.name] || ''} ubah={(n, v) => updateField(bagian, n, v)} />
                 ))}
               </div>
             )}
 
             {step === 3 && (
-              <div className="space-y-6">
-                {[
-                  { label: 'Foto 3x4', name: 'foto' },
-                  { label: 'Ijazah / Rapot', name: 'ijazah' },
-                  { label: 'Akta Kelahiran', name: 'akta' },
-                  { label: 'Kartu Keluarga', name: 'kartuKeluarga' },
-                ].map((doc) => (
-                  <div key={doc.name} className="border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-xl p-6 text-center hover:border-primary-500 transition-colors cursor-pointer">
-                    <Upload size={28} className="mx-auto mb-2 text-gray-400" />
-                    <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{doc.label}</p>
-                    <p className="text-xs text-gray-400 mt-1">Maks. 2MB (PDF/JPG/PNG)</p>
-                  </div>
+              <div className="unggah">
+                {DOKUMEN.map((d) => (
+                  <label key={d.name} className={dokumen[d.name] ? 'is-isi' : undefined}>
+                    <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => pilihBerkas(d.name, e.target.files[0])} />
+                    <Ikon nama={dokumen[d.name] ? 'centang' : 'unggah'} ukuran={26} />
+                    <strong>{d.label}</strong>
+                    <span>{dokumen[d.name] || 'Maks. 2MB (PDF/JPG/PNG)'}</span>
+                  </label>
                 ))}
               </div>
             )}
 
             {step === 4 && (
-              <div className="space-y-4">
-                <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
-                  <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Data Pribadi</h4>
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    {Object.entries(dataPribadi).map(([key, val]) => (
-                      <div key={key}><span className="text-gray-500 capitalize">{key.replace(/([A-Z])/g, ' $1')}:</span> <span className="text-gray-900 dark:text-white">{val || '-'}</span></div>
-                    ))}
+              <div className="periksa">
+                {[['Data Pribadi', PRIBADI, dataPribadi, 1], ['Data Orang Tua', ORTU, dataOrangTua, 2]].map(([j, daftar, isi, ke]) => (
+                  <div key={j}>
+                    <h3>{j} <button type="button" onClick={() => setStep(ke)}>Ubah</button></h3>
+                    <dl>{daftar.map((f) => <div key={f.name}><dt>{f.label}</dt><dd>{(f.type === 'date' && isi[f.name] ? formatDate(isi[f.name]) : isi[f.name]) || '-'}</dd></div>)}</dl>
                   </div>
+                ))}
+                <div>
+                  <h3>Dokumen <button type="button" onClick={() => setStep(3)}>Ubah</button></h3>
+                  <dl>{DOKUMEN.map((d) => <div key={d.name}><dt>{d.label}</dt><dd>{dokumen[d.name] || 'Belum dipilih'}</dd></div>)}</dl>
                 </div>
-                <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
-                  <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Data Orang Tua</h4>
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    {Object.entries(dataOrangTua).map(([key, val]) => (
-                      <div key={key}><span className="text-gray-500 capitalize">{key.replace(/([A-Z])/g, ' $1')}:</span> <span className="text-gray-900 dark:text-white">{val || '-'}</span></div>
-                    ))}
-                  </div>
-                </div>
-                <p className="text-xs text-gray-400">Dengan mengirim formulir ini, Anda menyetujui syarat dan ketentuan yang berlaku.</p>
+                <p className="kecil">Dengan mengirim formulir ini, Anda menyetujui syarat dan ketentuan yang berlaku.</p>
               </div>
             )}
 
-            <div className="flex items-center justify-between mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
-              {step > 1 ? (
-                <Button type="button" variant="secondary" onClick={() => setStep(step - 1)}>
-                  <ArrowLeft size={16} /> Sebelumnya
-                </Button>
-              ) : (
-                <div />
-              )}
-              <Button type="submit" variant="primary">
-                {step < totalSteps ? <>Selanjutnya <ArrowRight size={16} /></> : 'Kirim Pendaftaran'}
-              </Button>
+            <div className="lembar-bawah">
+              {step > 1 && <Button type="button" variant="garis" onClick={() => setStep(step - 1)}>Sebelumnya</Button>}
+              <Button type="submit" disabled={kirim}>{step < 4 ? 'Selanjutnya' : kirim ? 'Mengirim…' : 'Kirim Pendaftaran'}</Button>
             </div>
           </form>
         </div>

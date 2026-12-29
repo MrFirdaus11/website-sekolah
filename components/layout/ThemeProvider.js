@@ -2,25 +2,22 @@
 
 import { useEffect } from 'react'
 import { useThemeStore } from '@/store/useThemeStore'
+import { MALAM } from '@/lib/jam'
 
 export default function ThemeProvider({ children }) {
-  const theme = useThemeStore((s) => s.theme)
-  const setTheme = useThemeStore((s) => s.setTheme)
+  const jam = useThemeStore((s) => s.jam)
+  const setJam = useThemeStore((s) => s.setJam)
 
   useEffect(() => {
-    const saved = localStorage.getItem('theme')
-    if (saved) setTheme(saved)
-  }, [setTheme])
+    setJam(document.documentElement.dataset.jam || 'robotik')
+  }, [setJam])
 
   useEffect(() => {
+    if (!jam) return
     const root = document.documentElement
-    if (theme === 'dark') {
-      root.classList.add('dark')
-    } else {
-      root.classList.remove('dark')
-    }
-    localStorage.setItem('theme', theme)
-  }, [theme])
+    root.dataset.jam = jam
+    root.classList.toggle('dark', jam === MALAM)
+  }, [jam])
 
   return children
 }

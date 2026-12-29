@@ -2,6 +2,7 @@ import db from '@/lib/db'
 import { galeriFoto, galeriVideo } from '@/lib/schema'
 import { desc, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
+import { galeriFoto as fotoAwal, galeriVideo as videoAwal } from '@/lib/data'
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url)
@@ -21,8 +22,10 @@ export async function GET(request) {
     }
     const result = await query
     return NextResponse.json({ data: result })
-  } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+  } catch {
+    // Tanpa database, pakai galeri bawaan.
+    const data = type === 'video' ? videoAwal : fotoAwal.filter((f) => !album || f.album === album)
+    return NextResponse.json({ data })
   }
 }
 

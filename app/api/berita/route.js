@@ -3,6 +3,7 @@ import { berita } from '@/lib/schema'
 import { desc, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { slugify } from '@/lib/utils'
+import { beritaAwal } from '@/lib/data'
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url)
@@ -25,8 +26,11 @@ export async function GET(request) {
 
     const result = await query.limit(limit).offset(offset)
     return NextResponse.json({ data: result })
-  } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+  } catch {
+    // Tanpa database, pakai berita bawaan.
+    if (slug) return NextResponse.json({ data: beritaAwal.find((b) => b.slug === slug) || null })
+    const data = beritaAwal.filter((b) => !kategori || kategori === 'all' || b.kategori === kategori)
+    return NextResponse.json({ data: data.slice(offset, offset + limit) })
   }
 }
 

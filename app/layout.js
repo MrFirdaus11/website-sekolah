@@ -1,25 +1,15 @@
-import { Inter, Outfit } from 'next/font/google'
 import './globals.css'
+import './sekolah.css'
 import ThemeProvider from '@/components/layout/ThemeProvider'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import SearchModal from '@/components/layout/SearchModal'
 import BackToTop from '@/components/layout/BackToTop'
 import ToastContainer from '@/components/ui/Toast'
-
-const inter = Inter({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-inter',
-})
-
-const outfit = Outfit({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-outfit',
-})
+import { SKRIP_AWAL } from '@/lib/jam'
 
 export const metadata = {
+  metadataBase: new URL('https://website-sekolah-teal.vercel.app'),
   title: {
     default: 'SMA Nusantara Mandiri - Sekolah Unggul & Berkarya',
     template: '%s | SMA Nusantara Mandiri',
@@ -30,31 +20,27 @@ export const metadata = {
     title: 'SMA Nusantara Mandiri',
     description:
       'Sekolah unggulan yang berkomitmen mencetak generasi berprestasi, berkarakter, dan siap menghadapi tantangan global.',
+    images: [{ url: '/gambar/og.jpg', width: 1200, height: 630 }],
     type: 'website',
     locale: 'id_ID',
   },
 }
 
+export const viewport = { themeColor: '#dff1f7' }
+
 export default function RootLayout({ children }) {
   return (
-    <html lang="id" className={`${inter.variable} ${outfit.variable}`} suppressHydrationWarning>
+    <html lang="id" data-jam="robotik" suppressHydrationWarning>
       <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              try {
-                const theme = localStorage.getItem('theme') || 'light';
-                if (theme === 'dark') document.documentElement.classList.add('dark');
-              } catch(e) {}
-            `,
-          }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: SKRIP_AWAL }} />
+        <link rel="preload" href="/fonts/schola.woff" as="font" type="font/woff" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/fira-400.woff" as="font" type="font/woff" crossOrigin="anonymous" />
       </head>
-      <body className="font-sans antialiased text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-900 min-h-screen flex flex-col">
+      <body>
         <ThemeProvider>
           <Navbar />
           <SearchModal />
-          <main className="flex-1">{children}</main>
+          <main>{children}</main>
           <Footer />
           <BackToTop />
           <ToastContainer />
