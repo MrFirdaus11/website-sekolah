@@ -4,9 +4,10 @@ import Accordion from '@/components/ui/Accordion'
 import SyaratDaftar from '@/components/ui/SyaratDaftar'
 import Ikon from '@/components/ui/Ikon'
 import { faq } from '@/lib/data'
+import { SITE_CONFIG } from '@/lib/constants'
 import { formatRupiah } from '@/lib/utils'
 
-export const metadata = { title: 'PPDB 2026/2027' }
+export const metadata = { title: `PPDB ${SITE_CONFIG.tahunAjar}` }
 
 const biaya = [
   { item: 'SPP Bulanan', jumlah: 500000 },
@@ -27,7 +28,7 @@ export default function PPDBPage() {
   return (
     <>
       <PageHeader
-        title="PPDB 2026/2027"
+        title={`PPDB ${SITE_CONFIG.tahunAjar}`}
         description="Penerimaan Peserta Didik Baru SMA Nusantara Mandiri"
         breadcrumb={[{ label: 'PPDB' }]}
         gambar={['/gambar/ortu.webp', '/gambar/siswa.webp']}
