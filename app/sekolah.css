@@ -41,7 +41,7 @@
 [data-jam='basket'] { --langit-1: #8f9fe3; --langit-2: #ffbf94; --langit-3: #ffdfae; --dasar: #fde6c4; --dasar-2: #f9d39f; --surya-x: 91%; --surya-y: 40%; --surya: #ffe2a0; }
 [data-jam='pentas'] {
   --langit-1: #050b26; --langit-2: #16245c; --langit-3: #2c3a86; --dasar: #0c1736; --dasar-2: #142350; --hero-tinta: #fff;
-  --awan: .16; --surya-x: 80%; --surya-y: 17%; --surya: #f4f1e0; --surya-r: 1;
+  --awan: .16; --surya-x: 89%; --surya-y: 33%; --surya: #f4f1e0; --surya-r: 1;
   --tinta: #eef3ff; --tinta-2: #b3c1e6; --garis: rgb(214 226 255 / .2); --kertas: #1a2b62;
   --toska: #0b5a66; --toska-isi: #0b5a66; --genteng: #8f3115; --tautan: #8fdcd9;
 }
@@ -74,6 +74,8 @@ main :where(a) { color: inherit; }
 .tombol--primary:active, .tombol--aksen:active { box-shadow: 0 1px 0 #8a2d0f; transform: translateY(3px); }
 .tombol--kaca { background: rgb(255 255 255 / .62); color: #08293a; backdrop-filter: blur(10px); }
 .tombol--kaca:hover { background: rgb(255 255 255 / .9); }
+[data-jam='pentas'] .tombol--kaca { background: rgb(255 255 255 / .18); color: #fff; }
+[data-jam='pentas'] .tombol--kaca:hover { background: rgb(255 255 255 / .3); }
 .tombol--garis, .tombol--secondary { box-shadow: inset 0 0 0 2px var(--tinta); color: var(--tinta); background: none; }
 .tombol--garis:hover, .tombol--secondary:hover { background: var(--tinta); color: var(--dasar); }
 .tombol--kertas { background: #fff; color: #0c2f38; }
@@ -117,6 +119,7 @@ main :where(a) { color: inherit; }
   .menu-hp p { display: flex; flex-wrap: wrap; margin: 0 0 0 -10px; }
   .menu-hp p a { padding: 9px 10px; color: var(--tinta-2); text-decoration: none; }
 }
+@media (max-width: 380px) { .kepala .merek { font-size: 14.5px; gap: 8px; } .kepala-isi { gap: 6px; padding-inline: 16px; } }
 @media (max-width: 420px) { .merek { font-size: 16px; } .merek img { width: 38px; height: 38px; } .merek span { max-width: 9.5em; } }
 
 /* ---------- langit ---------- */
@@ -175,6 +178,7 @@ main :where(a) { color: inherit; }
   .hero h1 span { display: inline; }
   .kabut { inset: 40% 0 0; height: 60%; }
   .hero .awan-1 { top: 41%; left: -12%; } .hero .awan-2 { top: 44%; right: -10%; } .hero .awan-3 { display: none; }
+  [data-jam='pentas'] .hero .surya { left: 80%; top: 50%; width: 60px; height: 60px; margin: -30px; }
   .jadwal { bottom: 14px; width: calc(100% - 24px); }
   .jadwal > p { display: block; text-align: center; font-weight: 600; font-size: 16px; line-height: 1.3; margin-bottom: 8px; color: #fff; text-shadow: 0 1px 10px rgb(9 38 56 / .9), 0 0 3px rgb(9 38 56 / .9); }
   .jadwal button { min-height: 52px; padding: 6px 2px; }
